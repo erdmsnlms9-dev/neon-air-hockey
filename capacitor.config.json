@@ -1,0 +1,13 @@
+{
+  "appId": "com.ercan.neonairhockey",
+  "appName": "Neon Strike Air Hockey",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#050711"
+  }
+}

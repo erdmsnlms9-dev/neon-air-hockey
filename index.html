@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050711" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Neon Strike — Air Hockey</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game Floating Controls (Edge-mounted to avoid accidental touches) -->
+    <div id="hudControls" class="hud-controls hidden">
+      <button id="btnPause" class="icon-btn" aria-label="Duraklat" title="Duraklat">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" rx="1.5"/>
+          <rect x="14" y="4" width="4" height="16" rx="1.5"/>
+        </svg>
+      </button>
+      <button id="btnSoundHud" class="icon-btn" aria-label="Ses" title="Ses Aç/Kapa">
+        <svg id="iconSoundOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="iconSoundOff" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Power-Up Bars (Appear on 3-goal streak) -->
+    <div id="p1PowerBar" class="power-bar power-bar-p1 hidden" role="group" aria-label="1. Oyuncu Özel Güçler">
+      <div class="power-tag">⚡ HAT-TRICK GÜCÜ SEÇ</div>
+      <div class="power-btns">
+        <button class="power-btn" data-power="wideGoal" title="Rakip Kalesini Genişlet (8s)">
+          <span class="power-ico">🥅</span>
+          <span>Geniş Kale</span>
+        </button>
+        <button class="power-btn" data-power="megaPaddle" title="Dev Tutmaç (8s)">
+          <span class="power-ico">🛡️</span>
+          <span>Dev Tutmaç</span>
+        </button>
+        <button class="power-btn" data-power="halfWall" title="Orta Sahayı Kapat (6s)">
+          <span class="power-ico">🚧</span>
+          <span>Orta Duvar</span>
+        </button>
+        <button class="power-btn" data-power="unstoppable" title="Durdurulmaz Vuruş: Rakibi Parçala & 3s Hayalet (8s)">
+          <span class="power-ico">🔥</span>
+          <span>Hayalet</span>
+        </button>
+        <button class="power-btn" data-power="freeze" title="Dondurma: Rakibi Kenara İtip Dondur (4.5s)">
+          <span class="power-ico">❄️</span>
+          <span>Dondur</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="p2PowerBar" class="power-bar power-bar-p2 hidden" role="group" aria-label="2. Oyuncu Özel Güçler">
+      <div class="power-tag">⚡ HAT-TRICK GÜCÜ SEÇ</div>
+      <div class="power-btns">
+        <button class="power-btn" data-power="wideGoal" title="Rakip Kalesini Genişlet (8s)">
+          <span class="power-ico">🥅</span>
+          <span>Geniş Kale</span>
+        </button>
+        <button class="power-btn" data-power="megaPaddle" title="Dev Tutmaç (8s)">
+          <span class="power-ico">🛡️</span>
+          <span>Dev Tutmaç</span>
+        </button>
+        <button class="power-btn" data-power="halfWall" title="Orta Sahayı Kapat (6s)">
+          <span class="power-ico">🚧</span>
+          <span>Orta Duvar</span>
+        </button>
+        <button class="power-btn" data-power="unstoppable" title="Durdurulmaz Vuruş: Rakibi Parçala & 3s Hayalet (8s)">
+          <span class="power-ico">🔥</span>
+          <span>Hayalet</span>
+        </button>
+        <button class="power-btn" data-power="freeze" title="Dondurma: Rakibi Kenara İtip Dondur (4.5s)">
+          <span class="power-ico">❄️</span>
+          <span>Dondur</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Announcement Overlay (Countdown / Goal) -->
+    <div id="bannerOverlay" class="banner-overlay hidden">
+      <div id="bannerContent" class="banner-content"></div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="menuOverlay" class="overlay">
+      <div class="glass-card menu-card">
+        <div class="brand">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div class="brand-badge" style="margin-bottom:0;">ARCADE PRO</div>
+            <div class="pill-group compact" id="langGroup" style="grid-template-columns:repeat(2,auto);gap:4px;">
+              <button class="pill active" data-lang="tr" style="padding:4px 8px;font-size:0.7rem;">TR</button>
+              <button class="pill" data-lang="en" style="padding:4px 8px;font-size:0.7rem;">EN</button>
+            </div>
+          </div>
+          <h1 class="brand-title">NEON <span>STRIKE</span></h1>
+          <p class="brand-sub" data-i18n="brandSub">Yüksek Hızlı Mobil Air Hockey</p>
+        </div>
+
+        <div class="mode-buttons">
+          <button id="btnPlay2P" class="btn btn-primary">
+            <span class="btn-icon">⚔️</span>
+            <span class="btn-text">
+              <strong data-i18n="play2pTitle">2 KİŞİLİK (TEK TELEFON)</strong>
+              <small data-i18n="play2pSub">Karşılıklı Çoklu Dokunmatik Düello</small>
+            </span>
+          </button>
+
+          <button id="btnOnline" class="btn btn-online">
+            <span class="btn-icon">🌐</span>
+            <span class="btn-text">
+              <strong data-i18n="onlineTitle">ONLİNE OYNA</strong>
+              <small data-i18n="onlineSub">İnternetten Arkadaşınla Karşılaş</small>
+            </span>
+          </button>
+
+          <div class="ai-section">
+            <button id="btnPlayAI" class="btn btn-secondary">
+              <span class="btn-icon">🤖</span>
+              <span class="btn-text">
+                <strong data-i18n="playAiTitle">1 KİŞİLİK (YAPAY ZEKA)</strong>
+                <small data-i18n="playAiSub">Akıllı Rakibe Karşı Mücadele</small>
+              </span>
+            </button>
+            <div class="pill-group" id="aiDifficultyGroup" role="group" aria-label="Yapay Zeka Zorluğu">
+              <button class="pill" data-diff="easy" data-i18n="diffEasy">Kolay</button>
+              <button class="pill active" data-diff="medium" data-i18n="diffMedium">Orta</button>
+              <button class="pill" data-diff="hard" data-i18n="diffHard">Zor</button>
+              <button class="pill" data-diff="insane" data-i18n="diffInsane">Efsane</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="scoreLimit">Hedef Skor</span>
+            <div class="pill-group compact" id="scoreLimitGroup">
+              <button class="pill" data-score="5">5</button>
+              <button class="pill active" data-score="7">7</button>
+              <button class="pill" data-score="10">10</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="arenaTheme">Arena Teması</span>
+            <div class="pill-group compact theme-pills" id="themeGroup">
+              <button class="pill active" data-theme="neon">Neon</button>
+              <button class="pill" data-theme="ice" data-i18n="themeIce">Buz</button>
+              <button class="pill" data-theme="classic" data-i18n="themeClassic">Klasik</button>
+              <button class="pill" data-theme="lava" data-i18n="themeLava">Lav</button>
+              <button class="pill" data-theme="space" data-i18n="themeSpace">Uzay</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="paddleColor">Tutmaç Rengi</span>
+            <div class="swatch-group" id="paddleColorGroup">
+              <button class="swatch active" data-color="cyan" style="--sw:#00f0ff" title="Turkuaz"></button>
+              <button class="swatch" data-color="pink" style="--sw:#ff2a6d" title="Pembe"></button>
+              <button class="swatch" data-color="lime" style="--sw:#22ff88" title="Neon Yeşil"></button>
+              <button class="swatch" data-color="purple" style="--sw:#a855f7" title="Mor"></button>
+              <button class="swatch" data-color="orange" style="--sw:#ff7b00" title="Turuncu"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="puckColor">Top Rengi</span>
+            <div class="swatch-group" id="puckColorGroup">
+              <button class="swatch active" data-color="gold" style="--sw:#ffe600" title="Altın Sarı"></button>
+              <button class="swatch" data-color="lime" style="--sw:#22ff88" title="Neon Yeşil"></button>
+              <button class="swatch" data-color="orange" style="--sw:#ff6a00" title="Alev Turuncu"></button>
+              <button class="swatch" data-color="white" style="--sw:#f8fafc" title="Buz Beyaz"></button>
+              <button class="swatch" data-color="purple" style="--sw:#c084fc" title="Mor"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="gameSpeed">Oyun Hızı</span>
+            <div class="pill-group compact" id="speedGroup">
+              <button class="pill active" data-speed="normal">Normal</button>
+              <button class="pill" data-speed="turbo">Turbo</button>
+            </div>
+          </div>
+
+          <div class="setting-row toggles">
+            <button id="toggleSound" class="toggle-chip active">🔊 Ses Açık</button>
+            <button id="toggleHaptic" class="toggle-chip active">📳 Titreşim Açık</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="glass-card modal-card">
+        <h2 data-i18n="pausedTitle">OYUN DURAKLATILDI</h2>
+        <p class="modal-sub" id="pauseScoreText">0 - 0</p>
+        <div class="modal-actions">
+          <button id="btnResume" class="btn btn-primary compact-btn" data-i18n="resume">Devam Et</button>
+          <button id="btnRestart" class="btn btn-secondary compact-btn" data-i18n="restart">Yeniden Başlat</button>
+          <button id="btnMainMenu" class="btn btn-ghost compact-btn" data-i18n="mainMenu">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online Lobby Overlay -->
+    <div id="onlineOverlay" class="overlay hidden">
+      <div class="glass-card modal-card lobby-card">
+        <!-- Step 1: Choose Create or Join -->
+        <div id="lobbyChoose">
+          <h2 data-i18n="lobbyTitle">🌐 ONLİNE / YEREL AĞ</h2>
+          <p class="modal-sub-sm" data-i18n="lobbySub">Oda oluştur veya arkadaşının odasına katıl</p>
+          <div style="margin-top:10px">
+            <input id="customServerInput" type="text" placeholder="Hotspot / Yerel IP (opsiyonel, örn: 192.168.1.5)" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#f4f7ff;font-size:0.78rem;outline:none;text-align:center;" />
+            <p data-i18n="hotspotTip" style="font-size:0.68rem;color:#8f9bb8;margin-top:4px;">İnternetsiz oynamak için telefon Hotspot'u açıp aynı ağdan IP ile bağlanabilirsiniz.</p>
+          </div>
+          <div class="modal-actions" style="margin-top:12px">
+            <button id="btnCreateRoom" class="btn btn-primary compact-btn" data-i18n="createRoom">Oda Oluştur</button>
+            <button id="btnJoinRoom" class="btn btn-secondary compact-btn" data-i18n="joinRoom">Odaya Katıl</button>
+            <button id="btnOnlineBack" class="btn btn-ghost compact-btn" data-i18n="back">Geri</button>
+          </div>
+        </div>
+
+        <!-- Step 2a: Waiting for opponent (Host) -->
+        <div id="lobbyHost" class="hidden">
+          <h2 data-i18n="roomCreated">ODA OLUŞTURULDU</h2>
+          <div class="room-code-display" id="roomCodeDisplay">----</div>
+          <p class="modal-sub-sm" data-i18n="shareCode">Bu kodu rakibinle paylaş</p>
+          <div class="spinner-row">
+            <div class="dot-spinner"></div>
+            <span id="lobbyHostStatus">Rakip bekleniyor...</span>
+          </div>
+          <div class="modal-actions" style="margin-top:14px">
+            <button id="btnStartOnline" class="btn btn-primary compact-btn hidden" data-i18n="startGame">Oyunu Başlat</button>
+            <button id="btnCancelHost" class="btn btn-ghost compact-btn" data-i18n="cancel">İptal</button>
+          </div>
+        </div>
+
+        <!-- Step 2b: Enter code (Guest) -->
+        <div id="lobbyJoin" class="hidden">
+          <h2 data-i18n="joinRoomTitle">ODAYA KATIL</h2>
+          <p class="modal-sub-sm" data-i18n="enterCode">Arkadaşından aldığın 4 haneli kodu gir</p>
+          <div class="code-input-row">
+            <input id="codeInput1" class="code-input" maxlength="1" inputmode="text" autocomplete="off" />
+            <input id="codeInput2" class="code-input" maxlength="1" inputmode="text" autocomplete="off" />
+            <input id="codeInput3" class="code-input" maxlength="1" inputmode="text" autocomplete="off" />
+            <input id="codeInput4" class="code-input" maxlength="1" inputmode="text" autocomplete="off" />
+          </div>
+          <p class="error-text hidden" id="joinError"></p>
+          <div class="modal-actions" style="margin-top:14px">
+            <button id="btnSubmitJoin" class="btn btn-primary compact-btn" data-i18n="joinBtn">Katıl</button>
+            <button id="btnCancelJoin" class="btn btn-ghost compact-btn" data-i18n="back">Geri</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Guest waiting for host to start -->
+        <div id="lobbyGuestWait" class="hidden">
+          <h2 data-i18n="joinedRoom">ODAYA KATILDIN</h2>
+          <div class="room-code-display" id="guestRoomCode">----</div>
+          <div class="spinner-row">
+            <div class="dot-spinner"></div>
+            <span data-i18n="waitingHost">Host oyunu başlatıyor...</span>
+          </div>
+          <div class="modal-actions" style="margin-top:14px">
+            <button id="btnCancelGuestWait" class="btn btn-ghost compact-btn" data-i18n="leave">Ayrıl</button>
+          </div>
+        </div>
+
+        <!-- Peer Left Notice -->
+        <div id="lobbyPeerLeft" class="hidden">
+          <h2 data-i18n="disconnected">BAĞLANTI KESİLDİ</h2>
+          <p class="modal-sub-sm" id="peerLeftMsg">Rakip ayrıldı.</p>
+          <div class="modal-actions" style="margin-top:14px">
+            <button id="btnPeerLeftMenu" class="btn btn-primary compact-btn" data-i18n="mainMenu">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="overlay hidden">
+      <div class="glass-card modal-card victory-card">
+        <div class="trophy">🏆</div>
+        <h2 id="winnerTitle">1. OYUNCU KAZANDI!</h2>
+        <div class="final-score" id="finalScoreText">7 - 4</div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <span class="stat-val" id="statMaxSpeed">0 km/h</span>
+            <span class="stat-lbl" data-i18n="statMaxSpeed">En Yüksek Hız</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val" id="statTotalHits">0</span>
+            <span class="stat-lbl" data-i18n="statHits">Toplam Vuruş</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val" id="statDuration">00:00</span>
+            <span class="stat-lbl" data-i18n="statDuration">Süre</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnPlayAgain" class="btn btn-primary compact-btn" data-i18n="playAgain">Tekrar Oyna</button>
+          <button id="btnOverMenu" class="btn btn-ghost compact-btn" data-i18n="mainMenu">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Developer Credit Badge -->
+    <div class="dev-badge" data-i18n="devCredit">Geliştirici: by Ercan</div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="network.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
