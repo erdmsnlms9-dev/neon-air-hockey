@@ -580,13 +580,15 @@ html, body {
 }
 
 
-.theme-pills {
+.theme-pills,
+.score-pills {
   display: flex !important;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 5px;
 }
-.theme-pills .pill {
+.theme-pills .pill,
+.score-pills .pill {
   padding: 5px 8px;
   font-size: 0.72rem;
 }

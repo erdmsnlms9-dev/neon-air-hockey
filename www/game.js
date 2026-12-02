@@ -66,7 +66,9 @@
       go: 'BAŞLA!', goal: 'GOL!', waiting: '⏸ BEKLİYOR',
       winYou: 'TEBRİKLER, KAZANDIN!', winAi: 'YAPAY ZEKA KAZANDI!',
       winOpp: 'RAKİP KAZANDI!', winP1: '1. OYUNCU KAZANDI!', winP2: '2. OYUNCU KAZANDI!',
-      powerTag: '⚡ HAT-TRICK GÜCÜ SEÇ',
+      powerTag: '⚡ 3 GOL GÜCÜ SEÇ',
+      powerSelectWait: '⚡ GÜÇ SEÇİLİYOR...',
+      goal3Power: '3 GOL GÜCÜ! ⚡',
       pwBtn_wideGoal: 'Geniş Kale', pwBtn_megaPaddle: 'Dev Tutmaç', pwBtn_halfWall: 'Orta Duvar',
       pwBtn_unstoppable: 'Hayalet', pwBtn_freeze: 'Dondur',
       devCredit: 'Geliştirici: by Ercan',
@@ -112,7 +114,9 @@
       go: 'GO!', goal: 'GOAL!', waiting: '⏸ WAITING',
       winYou: 'YOU WIN!', winAi: 'AI WINS!',
       winOpp: 'OPPONENT WINS!', winP1: 'PLAYER 1 WINS!', winP2: 'PLAYER 2 WINS!',
-      powerTag: '⚡ CHOOSE HAT-TRICK POWER',
+      powerTag: '⚡ CHOOSE 3-GOAL POWER',
+      powerSelectWait: '⚡ CHOOSING POWER...',
+      goal3Power: '3-GOAL POWER! ⚡',
       pwBtn_wideGoal: 'Wide Goal', pwBtn_megaPaddle: 'Mega Paddle', pwBtn_halfWall: 'Center Wall',
       pwBtn_unstoppable: 'Ghost Shot', pwBtn_freeze: 'Freeze',
       devCredit: 'Developer: by Ercan',
@@ -242,6 +246,7 @@
     countdownTimer: 0,
     countdownStep: 3,
     goalTimer: 0,
+    powerResumeTimer: 0,
     lastScorer: 1,
     roundActive: false,
     stuckTimer: 0,
@@ -325,7 +330,11 @@
   }
 
   function syncPowerBars() {
-    const inGame = state.screen === 'playing' || state.screen === 'countdown' || state.screen === 'goal';
+    const inGame =
+      state.screen === 'playing' ||
+      state.screen === 'countdown' ||
+      state.screen === 'goal' ||
+      state.screen === 'power_select';
     p1PowerBar.classList.toggle('hidden', !(inGame && state.powerReady.p1));
     p2PowerBar.classList.toggle('hidden', !(inGame && state.mode === '2p' && state.powerReady.p2));
   }
@@ -398,9 +407,13 @@
     const color = owner === 1 ? theme.p1 : theme.p2;
     spawnSparks(TABLE_W / 2, owner === 1 ? TABLE_H * 0.72 : TABLE_H * 0.28, color, 24, 380);
     showBanner(powerLabel(type), '#ffe600');
-    setTimeout(() => {
-      if (state.screen === 'playing') hideBanner();
-    }, 950);
+    if (state.screen === 'power_select' && !state.powerReady.p1 && !state.powerReady.p2) {
+      state.powerResumeTimer = 0.7;
+    } else {
+      setTimeout(() => {
+        if (state.screen === 'playing') hideBanner();
+      }, 950);
+    }
   }
 
   // ═══ Resize ══════════════════════════════════
@@ -540,6 +553,7 @@
     state.activePowers.list = [];
     p1.r = PADDLE_R; p2.r = PADDLE_R;
     state.stats = { maxSpeedPx: 0, hits: 0, startTime: performance.now(), elapsedSec: 0 };
+    state.powerResumeTimer = 0;
     particles.length = 0;
     activePointers.clear();
     p1.pointerId = null; p2.pointerId = null;
@@ -569,14 +583,12 @@
     if (scorer === 1) {
       state.scores.p1 += 1;
       state.streak.p1 += 1;
-      state.streak.p2 = 0;
     } else {
       state.scores.p2 += 1;
       state.streak.p2 += 1;
-      state.streak.p1 = 0;
     }
 
-    // Check 3-goal Hat-Trick streak
+    // Unlock special power every 3 total goals scored by a player (no reset on opponent goals)
     let hatTrickOwner = null;
     if (scorer === 1 && state.streak.p1 >= 3) {
       state.streak.p1 = 0;
@@ -598,15 +610,15 @@
     if (hatTrickOwner !== null) {
       window.soundEngine.playPowerUpReady();
       syncPowerBars();
-      // If AI got Hat-Trick, auto-activate a random power-up after 1.3s
+      // If AI unlocked power, auto-activate after a short delay
       if (hatTrickOwner === 2 && state.mode === 'ai') {
         const types = ['wideGoal', 'megaPaddle', 'halfWall', 'unstoppable', 'freeze'];
         const chosen = types[Math.floor(Math.random() * types.length)];
         setTimeout(() => {
-          if (state.screen === 'playing' || state.screen === 'goal') {
+          if (state.screen === 'playing' || state.screen === 'goal' || state.screen === 'power_select') {
             activatePower(2, chosen);
           }
-        }, 1300);
+        }, 1450);
       }
     } else {
       window.soundEngine.playGoal(scorer === 1);
@@ -629,7 +641,7 @@
 
     state.screen = 'goal';
     state.goalTimer = 1.25;
-    showBanner(hatTrickOwner ? 'HAT-TRICK! ⚡' : t('goal'), hatTrickOwner ? '#ffe600' : color);
+    showBanner(hatTrickOwner ? t('goal3Power') : t('goal'), hatTrickOwner ? '#ffe600' : color);
   }
 
   function finishMatch(winner) {
@@ -943,6 +955,8 @@
       p2f: Math.round(p2.freezeTimer * 10) / 10,
       s1: state.scores.p1,
       s2: state.scores.p2,
+      pr1: state.powerReady.p1 ? 1 : 0,
+      pr2: state.powerReady.p2 ? 1 : 0,
       ra: state.roundActive ? 1 : 0,
       scr: state.screen,
       powers: state.activePowers.list,
@@ -982,6 +996,11 @@
     state.scores.p1 = data.s2;
     state.scores.p2 = data.s1;
     state.roundActive = Boolean(data.ra);
+    if (typeof data.pr2 !== 'undefined') {
+      state.powerReady.p1 = Boolean(data.pr2);
+      state.powerReady.p2 = Boolean(data.pr1);
+      syncPowerBars();
+    }
     p1.ghostTimer = data.p2g || 0;
     p2.ghostTimer = data.p1g || 0;
     p1.freezeTimer = data.p2f || 0;
@@ -994,7 +1013,16 @@
         side: pw.side === 'left' ? 'right' : 'left',
       }));
     }
-    if (data.scr === 'playing') state.screen = 'playing';
+    if (data.scr === 'power_select') {
+      if (state.screen !== 'power_select') {
+        state.screen = 'power_select';
+        syncPowerBars();
+        showBanner(t('powerSelectWait'), '#ffe600');
+      }
+    } else if (data.scr === 'playing' && state.screen !== 'playing') {
+      state.screen = 'playing';
+      hideBanner();
+    }
   };
 
   net.onEvent = (data) => {
@@ -1030,7 +1058,7 @@
       if (state.scores.p1 >= state.scoreLimit || state.scores.p2 >= state.scoreLimit) return;
       state.screen = 'goal';
       state.goalTimer = 1.25;
-      showBanner(data.hatTrickOwner === 2 ? 'HAT-TRICK! ⚡' : 'GOL!', data.hatTrickOwner === 2 ? '#ffe600' : color);
+      showBanner(data.hatTrickOwner === 2 ? t('goal3Power') : t('goal'), data.hatTrickOwner === 2 ? '#ffe600' : color);
     }
 
     if (data.type === 'gameover') {
@@ -1203,10 +1231,30 @@
     } else if (state.screen === 'goal') {
       state.goalTimer -= dt;
       if (state.goalTimer <= 0) {
-        hideBanner();
         const serveTo = state.lastScorer === 1 ? 2 : 1;
         resetPositions(serveTo);
-        state.screen = 'playing';
+        if (state.powerReady.p1 || state.powerReady.p2) {
+          state.screen = 'power_select';
+          syncPowerBars();
+          showBanner(t('powerSelectWait'), '#ffe600');
+          if (state.mode === 'online' && net.isHost) sendHostState();
+        } else {
+          hideBanner();
+          state.screen = 'playing';
+        }
+      }
+    } else if (state.screen === 'power_select') {
+      if (state.mode === 'online' && net.isHost) {
+        sendHostState();
+      }
+      if (state.powerResumeTimer > 0) {
+        state.powerResumeTimer -= dt;
+        if (state.powerResumeTimer <= 0) {
+          state.powerResumeTimer = 0;
+          hideBanner();
+          state.screen = 'playing';
+          if (state.mode === 'online' && net.isHost) sendHostState();
+        }
       }
     }
 
@@ -1800,7 +1848,7 @@
   document.getElementById('btnPlayAI').addEventListener('click', () => startMatch('ai'));
 
   document.getElementById('btnPause').addEventListener('click', () => {
-    if (state.screen !== 'playing' && state.screen !== 'countdown') return;
+    if (state.screen !== 'playing' && state.screen !== 'countdown' && state.screen !== 'power_select') return;
     state.prevScreen = state.screen;
     state.screen = 'paused';
     document.getElementById('pauseScoreText').textContent = `${state.scores.p1} - ${state.scores.p2}`;
