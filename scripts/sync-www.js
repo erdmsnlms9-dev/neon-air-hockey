@@ -11,6 +11,7 @@ const files = [
   'network.js',
   'manifest.json',
   'icon.svg',
+  'icon-512.png',
   'vendor/peerjs.min.js',
 ];
 
