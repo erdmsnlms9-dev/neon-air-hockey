@@ -228,6 +228,12 @@ html, body {
   box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25);
 }
 
+.btn-bluetooth {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35) 0%, rgba(37, 99, 235, 0.15) 100%);
+  border: 1px solid rgba(96, 165, 250, 0.55);
+  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.25);
+}
+
 .compact-btn {
   justify-content: center;
   text-align: center;
@@ -587,20 +593,45 @@ html, body {
 
 /* Developer Credit Badge */
 .dev-badge {
-  position: fixed;
-  right: max(10px, env(safe-area-inset-right));
-  bottom: max(8px, env(safe-area-inset-bottom));
-  z-index: 40;
-  pointer-events: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.66rem;
-  font-weight: 700;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 600;
   letter-spacing: 0.04em;
-  color: rgba(244, 247, 255, 0.72);
-  background: rgba(10, 14, 30, 0.55);
-  border: 1px solid rgba(0, 240, 255, 0.22);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  text-shadow: 0 0 8px rgba(0, 240, 255, 0.35);
+  color: rgba(143, 155, 184, 0.78);
+}
+
+.bt-device-list {
+  margin-top: 10px;
+  max-height: 190px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bt-device-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+  background: rgba(15, 23, 42, 0.78);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.bt-device-item:active {
+  transform: scale(0.98);
+  border-color: var(--cyan);
+}
+
+.bt-device-item small {
+  color: var(--muted);
+  font-size: 0.7rem;
 }

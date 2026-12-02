@@ -127,6 +127,14 @@
             </span>
           </button>
 
+          <button id="btnBluetooth" class="btn btn-bluetooth">
+            <span class="btn-icon">📡</span>
+            <span class="btn-text">
+              <strong data-i18n="btTitle">BLUETOOTH OYNA</strong>
+              <small data-i18n="btSub">İnternetsiz Yakın Telefon Düellosu</small>
+            </span>
+          </button>
+
           <div class="ai-section">
             <button id="btnPlayAI" class="btn btn-secondary">
               <span class="btn-icon">🤖</span>
@@ -200,6 +208,8 @@
             <button id="toggleHaptic" class="toggle-chip active">📳 Titreşim Açık</button>
           </div>
         </div>
+
+        <div class="dev-badge" data-i18n="devCredit">Geliştirici: by Ercan</div>
       </div>
     </div>
 
@@ -221,16 +231,40 @@
       <div class="glass-card modal-card lobby-card">
         <!-- Step 1: Choose Create or Join -->
         <div id="lobbyChoose">
-          <h2 data-i18n="lobbyTitle">🌐 ONLİNE / YEREL AĞ</h2>
-          <p class="modal-sub-sm" data-i18n="lobbySub">Oda oluştur veya arkadaşının odasına katıl</p>
+          <h2 data-i18n="lobbyTitle">🌐 ONLİNE OYNA</h2>
+          <p class="modal-sub-sm" data-i18n="lobbySub">İnternetten oda oluştur veya 4 haneli kodla katıl</p>
           <div style="margin-top:10px">
-            <input id="customServerInput" type="text" placeholder="Hotspot / Yerel IP (opsiyonel, örn: 192.168.1.5)" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#f4f7ff;font-size:0.78rem;outline:none;text-align:center;" />
-            <p data-i18n="hotspotTip" style="font-size:0.68rem;color:#8f9bb8;margin-top:4px;">İnternetsiz oynamak için telefon Hotspot'u açıp aynı ağdan IP ile bağlanabilirsiniz.</p>
+            <input id="customServerInput" type="text" placeholder="Özel Sunucu IP (boş bırak = otomatik internet)" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#f4f7ff;font-size:0.75rem;outline:none;text-align:center;" />
+            <p data-i18n="hotspotTip" style="font-size:0.68rem;color:#8f9bb8;margin-top:4px;">Boş bırakırsan sunucu gerekmeden internet üzerinden P2P bağlanır.</p>
           </div>
           <div class="modal-actions" style="margin-top:12px">
             <button id="btnCreateRoom" class="btn btn-primary compact-btn" data-i18n="createRoom">Oda Oluştur</button>
             <button id="btnJoinRoom" class="btn btn-secondary compact-btn" data-i18n="joinRoom">Odaya Katıl</button>
             <button id="btnOnlineBack" class="btn btn-ghost compact-btn" data-i18n="back">Geri</button>
+          </div>
+        </div>
+
+        <!-- Bluetooth Step 1: Host or Scan -->
+        <div id="lobbyBtChoose" class="hidden">
+          <h2 data-i18n="btLobbyTitle">📡 BLUETOOTH DÜELLO</h2>
+          <p class="modal-sub-sm" data-i18n="btLobbySub">İnternetsiz oynamak için bir cihaz oda açsın, diğeri bağlansın</p>
+          <p class="error-text hidden" id="btError"></p>
+          <div class="modal-actions" style="margin-top:12px">
+            <button id="btnBtHost" class="btn btn-primary compact-btn" data-i18n="btHostBtn">Oda Aç (Bekle)</button>
+            <button id="btnBtScan" class="btn btn-secondary compact-btn" data-i18n="btScanBtn">Cihaz Ara & Bağlan</button>
+            <button id="btnBtBack" class="btn btn-ghost compact-btn" data-i18n="back">Geri</button>
+          </div>
+        </div>
+
+        <!-- Bluetooth Step 2: Device List -->
+        <div id="lobbyBtScan" class="hidden">
+          <h2 data-i18n="btDevicesTitle">YAKINDAKİ CİHAZLAR</h2>
+          <p class="modal-sub-sm" id="btScanStatus" data-i18n="btScanning">Bluetooth cihazları aranıyor...</p>
+          <div id="btDeviceList" class="bt-device-list"></div>
+          <p class="error-text hidden" id="btJoinError"></p>
+          <div class="modal-actions" style="margin-top:12px">
+            <button id="btnBtRescan" class="btn btn-secondary compact-btn" data-i18n="btRescan">Tekrar Ara</button>
+            <button id="btnBtScanBack" class="btn btn-ghost compact-btn" data-i18n="back">Geri</button>
           </div>
         </div>
 
@@ -316,12 +350,10 @@
         </div>
       </div>
     </div>
-
-    <!-- Developer Credit Badge -->
-    <div class="dev-badge" data-i18n="devCredit">Geliştirici: by Ercan</div>
   </div>
 
   <script src="audio.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
   <script src="network.js"></script>
   <script src="game.js"></script>
 </body>

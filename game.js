@@ -35,6 +35,8 @@
       play2pSub: 'Karşılıklı Çoklu Dokunmatik Düello',
       onlineTitle: 'ONLİNE OYNA',
       onlineSub: 'İnternetten Arkadaşınla Karşılaş',
+      btTitle: 'BLUETOOTH OYNA',
+      btSub: 'İnternetsiz Yakın Telefon Düellosu',
       playAiTitle: '1 KİŞİLİK (YAPAY ZEKA)',
       playAiSub: 'Akıllı Rakibe Karşı Mücadele',
       diffEasy: 'Kolay', diffMedium: 'Orta', diffHard: 'Zor', diffInsane: 'Efsane',
@@ -44,9 +46,14 @@
       soundOn: '🔊 Ses Açık', soundOff: '🔇 Ses Kapalı',
       hapticOn: '📳 Titreşim Açık', hapticOff: '📴 Titreşim Kapalı',
       pausedTitle: 'OYUN DURAKLATILDI', resume: 'Devam Et', restart: 'Yeniden Başlat', mainMenu: 'Ana Menü',
-      lobbyTitle: '🌐 ONLİNE / YEREL AĞ', lobbySub: 'Oda oluştur veya arkadaşının odasına katıl',
-      hotspotPh: 'Hotspot / Yerel IP (opsiyonel, örn: 192.168.1.5)',
-      hotspotTip: "İnternetsiz oynamak için telefon Hotspot'u açıp aynı ağdan IP ile bağlanabilirsiniz.",
+      lobbyTitle: '🌐 ONLİNE OYNA', lobbySub: 'İnternetten oda oluştur veya 4 haneli kodla katıl',
+      hotspotPh: 'Özel Sunucu IP (boş bırak = otomatik internet)',
+      hotspotTip: 'Boş bırakırsan sunucu gerekmeden internet üzerinden P2P bağlanır.',
+      btLobbyTitle: '📡 BLUETOOTH DÜELLO',
+      btLobbySub: 'İnternetsiz oynamak için bir cihaz oda açsın, diğeri bağlansın',
+      btHostBtn: 'Oda Aç (Bekle)', btScanBtn: 'Cihaz Ara & Bağlan',
+      btDevicesTitle: 'YAKINDAKİ CİHAZLAR', btScanning: 'Bluetooth cihazları aranıyor...',
+      btRescan: 'Tekrar Ara',
       createRoom: 'Oda Oluştur', joinRoom: 'Odaya Katıl', back: 'Geri',
       roomCreated: 'ODA OLUŞTURULDU', shareCode: 'Bu kodu rakibinle paylaş',
       waitingOpp: 'Rakip bekleniyor...', oppJoined: 'Rakip katıldı! ✓',
@@ -73,7 +80,9 @@
       play2pTitle: '2 PLAYERS (ONE PHONE)',
       play2pSub: 'Head-to-Head Multi-Touch Duel',
       onlineTitle: 'PLAY ONLINE',
-      onlineSub: 'Challenge a Friend Over Network',
+      onlineSub: 'Challenge a Friend Over Internet',
+      btTitle: 'PLAY BLUETOOTH',
+      btSub: 'Offline Nearby Phone Duel',
       playAiTitle: '1 PLAYER (VS AI)',
       playAiSub: 'Battle Against Smart AI',
       diffEasy: 'Easy', diffMedium: 'Medium', diffHard: 'Hard', diffInsane: 'Insane',
@@ -83,9 +92,14 @@
       soundOn: '🔊 Sound On', soundOff: '🔇 Sound Off',
       hapticOn: '📳 Haptics On', hapticOff: '📴 Haptics Off',
       pausedTitle: 'GAME PAUSED', resume: 'Resume', restart: 'Restart', mainMenu: 'Main Menu',
-      lobbyTitle: '🌐 ONLINE / LOCAL LAN', lobbySub: 'Create a room or join your friend',
-      hotspotPh: 'Hotspot / Local IP (optional, e.g. 192.168.1.5)',
-      hotspotTip: 'To play offline, turn on phone Hotspot and connect via local IP.',
+      lobbyTitle: '🌐 PLAY ONLINE', lobbySub: 'Create an internet room or join with 4-digit code',
+      hotspotPh: 'Custom Server IP (leave blank = auto internet P2P)',
+      hotspotTip: 'Leave blank to connect directly over the internet without any server.',
+      btLobbyTitle: '📡 BLUETOOTH DUEL',
+      btLobbySub: 'One phone hosts, the other scans and connects offline',
+      btHostBtn: 'Host Room (Wait)', btScanBtn: 'Scan & Connect',
+      btDevicesTitle: 'NEARBY DEVICES', btScanning: 'Scanning Bluetooth devices...',
+      btRescan: 'Scan Again',
       createRoom: 'Create Room', joinRoom: 'Join Room', back: 'Back',
       roomCreated: 'ROOM CREATED', shareCode: 'Share this code with your opponent',
       waitingOpp: 'Waiting for opponent...', oppJoined: 'Opponent joined! ✓',
@@ -240,6 +254,7 @@
   const p1 = {
     x: TABLE_W / 2, y: TABLE_H - 130, vx: 0, vy: 0,
     targetX: TABLE_W / 2, targetY: TABLE_H - 130,
+    dragOffsetX: 0, dragOffsetY: 0,
     r: PADDLE_R, targetR: PADDLE_R, pointerId: null,
     ghostTimer: 0, freezeTimer: 0,
   };
@@ -247,6 +262,7 @@
   const p2 = {
     x: TABLE_W / 2, y: 130, vx: 0, vy: 0,
     targetX: TABLE_W / 2, targetY: 130,
+    dragOffsetX: 0, dragOffsetY: 0,
     r: PADDLE_R, targetR: PADDLE_R, pointerId: null,
     aiTargetX: TABLE_W / 2, aiTargetY: 130,
     ghostTimer: 0, freezeTimer: 0,
@@ -420,7 +436,7 @@
     paddle.targetY = Math.max(minY, Math.min(maxY, paddle.targetY));
   }
 
-  // ═══ Touch Controls ══════════════════════════
+  // ═══ Touch Controls (Relative Offset Drag — Control from Anywhere) ═══
   canvas.addEventListener('pointerdown', (e) => {
     if (state.screen !== 'playing' && state.screen !== 'countdown') return;
     e.preventDefault();
@@ -432,10 +448,9 @@
     if (state.mode === '2p') {
       if (pos.y >= TABLE_H / 2 && p1.pointerId === null) assignedPlayer = 1;
       else if (pos.y < TABLE_H / 2 && p2.pointerId === null) assignedPlayer = 2;
-    } else if (state.mode === 'ai') {
-      if (pos.y >= TABLE_H * 0.4 && p1.pointerId === null) assignedPlayer = 1;
-    } else if (state.mode === 'online') {
-      if (pos.y >= TABLE_H * 0.35 && p1.pointerId === null) assignedPlayer = 1;
+    } else if (state.mode === 'ai' || state.mode === 'online') {
+      // Allow grabbing from anywhere on the screen so finger never hides the paddle
+      if (p1.pointerId === null) assignedPlayer = 1;
     }
 
     if (assignedPlayer !== null) {
@@ -443,9 +458,8 @@
       activePointers.set(e.pointerId, assignedPlayer);
       const paddle = assignedPlayer === 1 ? p1 : p2;
       paddle.pointerId = e.pointerId;
-      paddle.targetX = pos.x;
-      paddle.targetY = pos.y;
-      clampPaddle(paddle, assignedPlayer === 1);
+      paddle.dragOffsetX = paddle.targetX - pos.x;
+      paddle.dragOffsetY = paddle.targetY - pos.y;
     }
   });
 
@@ -455,9 +469,12 @@
     e.preventDefault();
     const pos = clientToTable(e.clientX, e.clientY);
     const paddle = player === 1 ? p1 : p2;
-    paddle.targetX = pos.x;
-    paddle.targetY = pos.y;
+    paddle.targetX = pos.x + paddle.dragOffsetX;
+    paddle.targetY = pos.y + paddle.dragOffsetY;
     clampPaddle(paddle, player === 1);
+    // Re-anchor offset at walls/midline to prevent deadzone when reversing
+    paddle.dragOffsetX = paddle.targetX - pos.x;
+    paddle.dragOffsetY = paddle.targetY - pos.y;
   });
 
   function releasePointer(e) {
@@ -526,6 +543,7 @@
     particles.length = 0;
     activePointers.clear();
     p1.pointerId = null; p2.pointerId = null;
+    guestBuffer.current = null; guestBuffer.target = null; guestBuffer.t = 0;
     resetPositions(0);
 
     menuOverlay.classList.add('hidden');
@@ -919,8 +937,13 @@
       p1y: Math.round(p1.y * 10) / 10,
       p2x: Math.round(p2.x * 10) / 10,
       p2y: Math.round(p2.y * 10) / 10,
+      p1g: Math.round(p1.ghostTimer * 10) / 10,
+      p2g: Math.round(p2.ghostTimer * 10) / 10,
+      p1f: Math.round(p1.freezeTimer * 10) / 10,
+      p2f: Math.round(p2.freezeTimer * 10) / 10,
       s1: state.scores.p1,
       s2: state.scores.p2,
+      ra: state.roundActive ? 1 : 0,
       scr: state.screen,
       powers: state.activePowers.list,
     });
@@ -936,23 +959,33 @@
 
   net.onInput = (data) => {
     if (!net.isHost || state.mode !== 'online') return;
-    p2.targetX = data.tx;
+    p2.targetX = TABLE_W - data.tx;
     p2.targetY = TABLE_H - data.ty;
     clampPaddle(p2, false);
   };
 
   net.onState = (data) => {
     if (!net.isGuest || state.mode !== 'online') return;
-    guestBuffer.current = guestBuffer.target;
-    guestBuffer.target = {
+    const mapped = {
       px: TABLE_W - data.px, py: TABLE_H - data.py,
       pvx: -data.pvx, pvy: -data.pvy,
       p1x: TABLE_W - data.p2x, p1y: TABLE_H - data.p2y,
       p2x: TABLE_W - data.p1x, p2y: TABLE_H - data.p1y,
     };
+    if (guestBuffer.target && Math.hypot(mapped.px - guestBuffer.target.px, mapped.py - guestBuffer.target.py) > 160) {
+      guestBuffer.current = mapped;
+    } else {
+      guestBuffer.current = guestBuffer.target;
+    }
+    guestBuffer.target = mapped;
     guestBuffer.t = 0;
     state.scores.p1 = data.s2;
     state.scores.p2 = data.s1;
+    state.roundActive = Boolean(data.ra);
+    p1.ghostTimer = data.p2g || 0;
+    p2.ghostTimer = data.p1g || 0;
+    p1.freezeTimer = data.p2f || 0;
+    p2.freezeTimer = data.p1f || 0;
     if (Array.isArray(data.powers)) {
       // Mirror power-up owners & halfWall side for guest
       state.activePowers.list = data.powers.map((pw) => ({
@@ -1035,8 +1068,13 @@
       puck.vx = buf.target.pvx; puck.vy = buf.target.pvy;
       p2.x = buf.target.p2x; p2.y = buf.target.p2y;
     }
-    p1.x += (p1.targetX - p1.x) * 0.45;
-    p1.y += (p1.targetY - p1.y) * 0.45;
+    if (p1.freezeTimer > 0 && buf.target) {
+      p1.x = buf.target.p1x; p1.y = buf.target.p1y;
+      p1.targetX = p1.x; p1.targetY = p1.y;
+    } else {
+      p1.x += (p1.targetX - p1.x) * 0.45;
+      p1.y += (p1.targetY - p1.y) * 0.45;
+    }
   }
 
   // ═══ Main Update Loop ═══════════════════════
@@ -1774,8 +1812,17 @@
   });
   document.getElementById('btnRestart').addEventListener('click', () => startMatch(state.mode));
   document.getElementById('btnPlayAgain').addEventListener('click', () => {
-    if (state.mode === 'online') net.disconnect();
-    startMatch(state.mode === 'online' ? '2p' : state.mode);
+    if (state.mode === 'online') {
+      if (net.isHost && net.isOnline) {
+        net.startGame();
+      } else {
+        gameOverOverlay.classList.add('hidden');
+        onlineOverlay.classList.remove('hidden');
+        showLobbyPanel(lobbyGuestWait);
+      }
+      return;
+    }
+    startMatch(state.mode);
   });
 
   function goToMenu() {
@@ -1794,16 +1841,18 @@
   document.getElementById('btnMainMenu').addEventListener('click', goToMenu);
   document.getElementById('btnOverMenu').addEventListener('click', goToMenu);
 
-  // ═══ Online Lobby UI ═════════════════════════
+  // ═══ Online & Bluetooth Lobby UI ═════════════
   const lobbyChoose = document.getElementById('lobbyChoose');
   const lobbyHost = document.getElementById('lobbyHost');
   const lobbyJoin = document.getElementById('lobbyJoin');
   const lobbyGuestWait = document.getElementById('lobbyGuestWait');
   const lobbyPeerLeft = document.getElementById('lobbyPeerLeft');
+  const lobbyBtChoose = document.getElementById('lobbyBtChoose');
+  const lobbyBtScan = document.getElementById('lobbyBtScan');
 
   function showLobbyPanel(panel) {
-    [lobbyChoose, lobbyHost, lobbyJoin, lobbyGuestWait, lobbyPeerLeft].forEach(
-      (el) => el.classList.add('hidden')
+    [lobbyChoose, lobbyHost, lobbyJoin, lobbyGuestWait, lobbyPeerLeft, lobbyBtChoose, lobbyBtScan].forEach(
+      (el) => el && el.classList.add('hidden')
     );
     panel.classList.remove('hidden');
   }
@@ -1817,6 +1866,98 @@
   document.getElementById('btnOnlineBack').addEventListener('click', () => {
     onlineOverlay.classList.add('hidden');
     menuOverlay.classList.remove('hidden');
+  });
+
+  // ── Bluetooth Lobby ──
+  const btErrorEl = document.getElementById('btError');
+  const btDeviceListEl = document.getElementById('btDeviceList');
+  const btScanStatusEl = document.getElementById('btScanStatus');
+  const btJoinErrorEl = document.getElementById('btJoinError');
+  const discoveredAddrs = new Set();
+
+  function addBtDeviceRow(dev) {
+    if (!dev || !dev.address || discoveredAddrs.has(dev.address)) return;
+    discoveredAddrs.add(dev.address);
+    const btn = document.createElement('button');
+    btn.className = 'bt-device-item';
+    const label = document.createElement('span');
+    label.textContent = dev.name || 'Bluetooth Device';
+    const tag = document.createElement('small');
+    tag.textContent = dev.paired ? (state.lang === 'en' ? 'Paired' : 'Eşleşmiş') : dev.address;
+    btn.appendChild(label);
+    btn.appendChild(tag);
+    btn.addEventListener('click', async () => {
+      btJoinErrorEl.classList.add('hidden');
+      btScanStatusEl.textContent = state.lang === 'en' ? 'Connecting...' : 'Bağlanılıyor...';
+      try {
+        await net.stopBluetoothScan();
+        await net.connectBluetoothDevice(dev.address);
+      } catch (err) {
+        btJoinErrorEl.textContent = err.message || 'Bağlantı başarısız.';
+        btJoinErrorEl.classList.remove('hidden');
+        btScanStatusEl.textContent = t('btScanning');
+      }
+    });
+    btDeviceListEl.appendChild(btn);
+  }
+
+  net.onBtDeviceFound = (dev) => addBtDeviceRow(dev);
+
+  document.getElementById('btnBluetooth').addEventListener('click', () => {
+    btErrorEl.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    onlineOverlay.classList.remove('hidden');
+    showLobbyPanel(lobbyBtChoose);
+  });
+
+  document.getElementById('btnBtBack').addEventListener('click', () => {
+    net.disconnect();
+    onlineOverlay.classList.add('hidden');
+    menuOverlay.classList.remove('hidden');
+  });
+
+  document.getElementById('btnBtHost').addEventListener('click', async () => {
+    btErrorEl.classList.add('hidden');
+    try {
+      await net.startBluetoothHost({
+        scoreLimit: state.scoreLimit,
+        themeKey: state.themeKey,
+        speedMode: state.speedMode,
+      });
+      showLobbyPanel(lobbyHost);
+      document.getElementById('roomCodeDisplay').textContent = '📡 BT';
+      document.getElementById('lobbyHostStatus').textContent = state.lang === 'en'
+        ? 'Waiting for opponent via Bluetooth...'
+        : 'Bluetooth ile rakip bekleniyor...';
+      document.getElementById('btnStartOnline').classList.add('hidden');
+    } catch (err) {
+      btErrorEl.textContent = err.message || 'Bluetooth başlatılamadı.';
+      btErrorEl.classList.remove('hidden');
+    }
+  });
+
+  async function runBtScan() {
+    btErrorEl.classList.add('hidden');
+    btJoinErrorEl.classList.add('hidden');
+    btDeviceListEl.innerHTML = '';
+    discoveredAddrs.clear();
+    btScanStatusEl.textContent = t('btScanning');
+    try {
+      const paired = await net.scanBluetoothDevices();
+      showLobbyPanel(lobbyBtScan);
+      if (Array.isArray(paired)) paired.forEach(addBtDeviceRow);
+    } catch (err) {
+      showLobbyPanel(lobbyBtChoose);
+      btErrorEl.textContent = err.message || 'Bluetooth taraması başlatılamadı.';
+      btErrorEl.classList.remove('hidden');
+    }
+  }
+
+  document.getElementById('btnBtScan').addEventListener('click', runBtScan);
+  document.getElementById('btnBtRescan').addEventListener('click', runBtScan);
+  document.getElementById('btnBtScanBack').addEventListener('click', async () => {
+    await net.stopBluetoothScan();
+    showLobbyPanel(lobbyBtChoose);
   });
 
   function applyCustomServerUrl() {
@@ -1836,12 +1977,13 @@
     applyCustomServerUrl();
     showLobbyPanel(lobbyHost);
     document.getElementById('roomCodeDisplay').textContent = '...';
-    document.getElementById('lobbyHostStatus').textContent = 'Sunucuya bağlanılıyor...';
+    document.getElementById('lobbyHostStatus').textContent = state.lang === 'en'
+      ? 'Connecting to server...'
+      : 'Sunucuya bağlanılıyor...';
     document.getElementById('btnStartOnline').classList.add('hidden');
 
     try {
-      await net.connect();
-      net.createRoom({
+      await net.createOnlineRoom({
         scoreLimit: state.scoreLimit,
         themeKey: state.themeKey,
         speedMode: state.speedMode,
@@ -1853,16 +1995,22 @@
 
   net.onRoomCreated = (code) => {
     document.getElementById('roomCodeDisplay').textContent = code;
-    document.getElementById('lobbyHostStatus').textContent = 'Rakip bekleniyor...';
+    document.getElementById('lobbyHostStatus').textContent = t('waitingOpp');
   };
 
-  net.onPlayerJoined = () => {
-    document.getElementById('lobbyHostStatus').textContent = 'Rakip katıldı! ✓';
+  net.onPlayerJoined = (peerName) => {
+    document.getElementById('lobbyHostStatus').textContent = peerName
+      ? `${peerName} — ${t('oppJoined')}`
+      : t('oppJoined');
     document.getElementById('btnStartOnline').classList.remove('hidden');
   };
 
   document.getElementById('btnStartOnline').addEventListener('click', () => {
-    net.startGame();
+    net.startGame({
+      scoreLimit: state.scoreLimit,
+      themeKey: state.themeKey,
+      speedMode: state.speedMode,
+    });
   });
 
   net.onGameStart = (settings) => {
@@ -1875,8 +2023,9 @@
   };
 
   document.getElementById('btnCancelHost').addEventListener('click', () => {
+    const wasBt = net.transport === 'bluetooth';
     net.disconnect();
-    showLobbyPanel(lobbyChoose);
+    showLobbyPanel(wasBt ? lobbyBtChoose : lobbyChoose);
   });
 
   const codeInputs = [1, 2, 3, 4].map((i) => document.getElementById('codeInput' + i));
@@ -1902,18 +2051,23 @@
   document.getElementById('btnSubmitJoin').addEventListener('click', async () => {
     const code = codeInputs.map((el) => el.value).join('').toUpperCase();
     if (code.length < 4) {
-      document.getElementById('joinError').textContent = '4 haneli kodu tam girin.';
+      document.getElementById('joinError').textContent = state.lang === 'en'
+        ? 'Enter all 4 characters.'
+        : '4 haneli kodu tam girin.';
       document.getElementById('joinError').classList.remove('hidden');
       return;
     }
     document.getElementById('joinError').classList.add('hidden');
+    const btnJoin = document.getElementById('btnSubmitJoin');
+    btnJoin.disabled = true;
     applyCustomServerUrl();
     try {
-      await net.connect();
-      net.joinRoom(code);
+      await net.joinOnlineRoom(code);
     } catch (err) {
       document.getElementById('joinError').textContent = err.message;
       document.getElementById('joinError').classList.remove('hidden');
+    } finally {
+      btnJoin.disabled = false;
     }
   });
 
@@ -1923,7 +2077,7 @@
       state.themeKey = settings.themeKey || 'neon';
       state.speedMode = settings.speedMode || 'normal';
     }
-    document.getElementById('guestRoomCode').textContent = code;
+    document.getElementById('guestRoomCode').textContent = code === 'BT' ? '📡 BT' : code;
     showLobbyPanel(lobbyGuestWait);
   };
 
@@ -1933,6 +2087,9 @@
       document.getElementById('joinError').classList.remove('hidden');
     } else if (!lobbyHost.classList.contains('hidden')) {
       document.getElementById('lobbyHostStatus').textContent = msg;
+    } else if (!lobbyBtScan.classList.contains('hidden')) {
+      btJoinErrorEl.textContent = msg;
+      btJoinErrorEl.classList.remove('hidden');
     }
   };
 
@@ -1942,8 +2099,9 @@
   });
 
   document.getElementById('btnCancelGuestWait').addEventListener('click', () => {
+    const wasBt = net.transport === 'bluetooth';
     net.disconnect();
-    showLobbyPanel(lobbyChoose);
+    showLobbyPanel(wasBt ? lobbyBtChoose : lobbyChoose);
   });
 
   net.onPeerLeft = (msg) => {
